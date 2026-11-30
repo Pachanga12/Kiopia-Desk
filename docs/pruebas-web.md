@@ -17,3 +17,7 @@ Revisión del 30 de noviembre de 2026. La versión local de la web se sirvió po
 Actualiza en `web/index.html` el atributo `data-version-publicada`, la versión visible, los enlaces directos, los tamaños y las sumas SHA-256 a partir de los datos de GitHub Releases. Añade la nueva entrada a `web/versiones.js` y comprueba que coincide con la versión marcada como disponible. Conserva el enlace a la última publicación para que siempre haya una ruta directa a Releases.
 
 Los resultados de navegador corresponden a la copia local. Repite las pruebas en GitHub Pages al desplegar los cambios.
+
+## Historial con V4.0.4
+
+Se verificó en Chromium a 1440, 390 y 320 píxeles que los 19 tramos conectan los centros de los 20 hitos. El último hito termina la línea. La selección de V4.0.4 se comprobó en los tres tamaños.

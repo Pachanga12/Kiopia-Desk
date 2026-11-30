@@ -55,7 +55,12 @@ jobs:
           $files = @(Get-ChildItem dist,dist/portable -File -Filter *.exe | Sort-Object Name)
           if ($files.Count -ne 2) { throw "Se esperaban un instalador y una portable." }
           $files | ForEach-Object {
-            "$((Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
+            $asset = $_
+            $assetName = $asset.Name.Replace(' ', '.')
+            if ($asset.Name -ne $assetName) {
+              $asset = Rename-Item -LiteralPath $asset.FullName -NewName $assetName -PassThru
+            }
+            "$((Get-FileHash -LiteralPath $asset.FullName).Hash.ToLowerInvariant())  $($asset.Name)"
           } | Set-Content -Encoding utf8 dist/SHA256SUMS.txt
 
       - name: Create release

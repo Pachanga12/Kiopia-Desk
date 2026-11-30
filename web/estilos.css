@@ -1028,16 +1028,6 @@ h3 {
   background: var(--linea-fuerte);
 }
 
-.linea::before {
-  content: "";
-  position: absolute;
-  left: 12px;
-  top: 38px;
-  width: max(calc(100% - 24px), calc(14 * 62px));
-  height: 2px;
-  background: linear-gradient(90deg, rgba(99, 102, 241, 0.4), rgba(59, 130, 246, 0.6), rgba(34, 211, 238, 0.7));
-}
-
 .hito {
   position: relative;
   flex: 1 0 62px;
@@ -1051,8 +1041,21 @@ h3 {
   text-align: center;
 }
 
+.hito:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 100%;
+  height: 2px;
+  background: rgba(59, 130, 246, 0.65);
+  pointer-events: none;
+}
+
 .hito::before {
   content: "";
+  position: relative;
+  z-index: 1;
   display: block;
   width: 14px;
   height: 14px;

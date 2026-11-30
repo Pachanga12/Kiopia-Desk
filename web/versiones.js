@@ -229,13 +229,26 @@ window.KD_VERSIONES = [
 ,
   {
     "v": "V4.0.3",
-    "nombre": "La actual",
+    "nombre": "Progreso de la portable",
     "fecha": "01-10-2026",
     "tipo": "App de escritorio · Electron 43",
     "resumen": "Retoques: la copia de Kiopia Desk portable a la USB avisa su avance real, y una desconexión a mitad de copia se corta con un solo aviso claro.",
     "puntos": [
       "Guardar Kiopia Desk portable en el disco ya no se queda «atascada» en 0: se copia por bloques y avisa el progreso real en bytes.",
       "Si el disco de backup se desconecta a mitad de una copia, en vez de un error confuso por cada archivo pendiente, un solo aviso claro y se corta sin mezclar nada."
+    ]
+  }
+,
+  {
+    "v": "V4.0.4",
+    "nombre": "Recuperación de copias",
+    "fecha": "30-11-2026",
+    "tipo": "App de escritorio · Electron 43",
+    "resumen": "Mejora la recuperación tras una interrupción y da más control al restaurar sobre archivos existentes.",
+    "puntos": [
+      "Al reabrir la app, revisa el disco y vuelve a escanear para identificar lo que falta copiar.",
+      "Al restaurar puedes omitir, conservar ambos o reemplazar. Si el respaldo está dañado, el archivo existente se conserva.",
+      "El instalador y la portable tienen sumas SHA-256 publicadas."
     ]
   }
 ];
