@@ -10,6 +10,7 @@ const {
   DEFAULT_EXCLUDES,
   safeName,
   safePath,
+  assertNoPathRedirect,
   isInside,
   atomicWriteFileSync,
   readJsonWithFallback,
@@ -523,6 +524,7 @@ function insideAny(set, p) {
 
 function assertSourcePath(p) {
   if (!insideAny(allowed.sources, p)) throw new Error("Ruta de origen no autorizada: " + p);
+  assertNoPathRedirect(p);
 }
 
 function backupRootOf(destKey) {
@@ -531,7 +533,10 @@ function backupRootOf(destKey) {
 
 function assertInsideBackup(p) {
   for (const key of allowed.destRoots) {
-    if (isInside(backupRootOf(key), p)) return;
+    if (isInside(backupRootOf(key), p)) {
+      assertNoPathRedirect(p);
+      return;
+    }
   }
   throw new Error("Ruta fuera del backup: " + p);
 }
@@ -547,7 +552,7 @@ function assertBackupRelative(destKey, relativeDest, subdir) {
   if (!subdir && isInside(path.join(backupRootOf(destKey), METADATA_DIR), target)) {
     throw new Error("Destino dentro de los metadatos del backup: " + relativeDest);
   }
-  return target;
+  return assertNoPathRedirect(target);
 }
 
 // La primera lista de discos se pide al arrancar, en paralelo con la ventana
@@ -667,7 +672,7 @@ ipcMain.handle("fs:quick-hash", (_event, filePath, size) => {
 });
 
 function metadataDir(destRoot) {
-  return path.join(destRoot, BACKUP_ROOT, METADATA_DIR);
+  return assertNoPathRedirect(path.join(destRoot, BACKUP_ROOT, METADATA_DIR));
 }
 
 // --- Backup cifrado (v3) ----------------------------------------------------
@@ -1436,7 +1441,7 @@ ipcMain.handle("restore:copy-files", async (event, files, targetDir, options = {
   async function restoreOne(file) {
     try {
       assertInsideBackup(file.backupFullPath);
-      const dest = safePath(targetDir, file.path);
+      const dest = assertNoPathRedirect(safePath(targetDir, file.path));
       const masterKey = await keyFor(file.backupFullPath);
       await ensureDir(path.dirname(dest), madeDirs);
       // Misma copia verificada que el backup, más el chequeo contra el hash

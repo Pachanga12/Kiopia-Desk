@@ -23,6 +23,14 @@
     "electron": "^43.0.0",
     "electron-builder": "^26.15.3"
   },
+  "overrides": {
+    "@electron/universal": {
+      "minimatch": "11.0.1"
+    },
+    "app-builder-lib": {
+      "minimatch": "11.0.1"
+    }
+  },
   "build": {
     "appId": "com.kopiadesk.app",
     "productName": "Kiopia Desk v4",

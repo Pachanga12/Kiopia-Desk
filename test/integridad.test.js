@@ -15,6 +15,7 @@ const {
   TMP_SUFFIX,
   FAT32_MAX_FILE_SIZE,
   isInside,
+  assertNoPathRedirect,
   atomicWriteFileSync,
   readJsonWithFallback,
   compileExcludePatterns,
@@ -47,6 +48,17 @@ function tempDirs(t, count) {
   t.after(() => dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
   return dirs;
 }
+
+test("las rutas nuevas se permiten y una unión de directorios se rechaza", (t) => {
+  const [root, other] = tempDirs(t, 2);
+  const plain = path.join(root, "nueva", "archivo.txt");
+  assert.equal(assertNoPathRedirect(plain), plain);
+
+  const alias = path.join(root, "alias");
+  fs.symlinkSync(other, alias, process.platform === "win32" ? "junction" : "dir");
+  const redirected = path.join(alias, "archivo.txt");
+  assert.throws(() => assertNoPathRedirect(redirected), { code: "PATH_REDIRECT" });
+});
 
 // --- isInside ----------------------------------------------------------------
 
