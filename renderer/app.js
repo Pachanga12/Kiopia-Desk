@@ -189,9 +189,11 @@ function showProgress(phase, current, total, file) {
   els.progressPhase.textContent = phase;
   els.progressPercent.textContent = percent + "%";
   els.progressBar.style.width = percent + "%";
-  els.progressDetail.textContent = file
-    ? current + "/" + total + " — " + file
+  els.progressBar.parentElement.setAttribute("aria-valuenow", String(percent));
+  const amount = phase === PORTABLE_PROGRESS
+    ? formatBytes(current) + " de " + formatBytes(total)
     : current + "/" + total;
+  els.progressDetail.textContent = file ? amount + " — " + file : amount;
 }
 
 function hideProgress() {
@@ -201,13 +203,15 @@ function hideProgress() {
   els.progressTime.hidden = true;
 }
 
+const PORTABLE_PROGRESS = "Guardando Kiopia Desk portable en la USB…";
+
 window.kopiaAPI.onProgress((data) => {
   const labels = {
-    backup: "Copiando archivos...",
+    backup: "Copiando y verificando archivos…",
     versions: "Guardando versiones anteriores...",
     "restore-scan": "Comparando backup vs PC...",
-    restore: "Restaurando archivos...",
-    portable: "Guardando Kiopia Desk portable en la USB (sólo la primera vez o al actualizarla)...",
+    restore: "Restaurando y verificando archivos…",
+    portable: PORTABLE_PROGRESS,
   };
   showProgress(labels[data.phase] || data.phase, data.current, data.total, data.file);
   if (state.timing && (data.phase === "backup" || data.phase === "restore" || data.phase === "versions")) {
@@ -1595,16 +1599,11 @@ async function selectDestination() {
   // en silencio y el usuario no sabía por qué la app "limpiaba" algo).
   els.journalNotice.hidden = true;
   state.journalPending = false;
+  const journalDestination = state.destination;
   window.kopiaAPI
-    .journalPeek(state.destination.root)
+    .journalPeek(journalDestination.root, journalDestination.volumeId)
     .then((info) => {
-      if (info.found > 0 && info.pendingFiles > 0) {
-        showJournalNotice(info);
-      } else if (info.found > 0) {
-        // Sólo quedaron metadatos de journal (sin archivos parciales): se
-        // limpian en silencio, no hay nada del usuario que borrar ni confirmar.
-        return window.kopiaAPI.journalCheck(state.destination.root).catch(() => {});
-      }
+      if (state.destination === journalDestination && info.found > 0) showJournalNotice(info);
     })
     .catch(() => {});
 
@@ -2153,16 +2152,22 @@ function showJournalNotice(info) {
     : "fecha desconocida";
   state.journalPending = true;
   els.journalNoticeText.textContent =
-    "Se detectó un backup anterior interrumpido (" + when + "). Quedaron " +
-    info.pendingFiles + " archivo(s) a medio copiar. Se recomienda eliminarlos " +
-    "para liberar espacio y evitar copias corruptas — tus backups completos no se tocan.";
+    "Se detectó una copia interrumpida en " + state.destination.root + " (" + when + "). " +
+    (info.pendingFiles ? "Quedaron " + info.pendingFiles + " archivos temporales. " : "") +
+    "Revisa las carpetas de origen y vuelve a escanear para ver qué falta copiar.";
   els.journalNotice.hidden = false;
 }
 
 async function cleanInterruptedJournal() {
-  const result = await window.kopiaAPI.journalCheck(state.destination.root);
-  state.journalPending = false;
-  els.journalNotice.hidden = true;
+  const destination = state.destination;
+  const result = await window.kopiaAPI.journalCheck(destination.root, destination.volumeId);
+  if (result.blockedFiles) {
+    throw new Error(result.blockedFiles + " temporal(es) siguen bloqueados. Espera unos segundos e inténtalo de nuevo.");
+  }
+  if (state.destination === destination) {
+    state.journalPending = false;
+    els.journalNotice.hidden = true;
+  }
   return result;
 }
 
@@ -2173,11 +2178,13 @@ els.journalCleanBtn.addEventListener("click", async () => {
     return;
   }
   try {
+    const destination = state.destination;
     const result = await cleanInterruptedJournal();
     log(
       "Limpieza del backup interrumpido completada: se eliminaron " +
         result.filesCleaned + " archivo(s) parcial(es)."
     );
+    if (state.destination === destination) await scanAll();
   } catch (error) {
     log("No se pudo limpiar el backup interrumpido: " + error.message);
   }
@@ -2520,7 +2527,9 @@ async function backupAll() {
         );
       }
     } catch (error) {
-      log("No se pudo limpiar el backup interrumpido: " + error.message);
+      log("Copia cancelada. No se pudo revisar la interrupción anterior: " + error.message);
+      setBusy(false);
+      return;
     }
   }
 
@@ -2743,7 +2752,8 @@ async function backupAll() {
     const measure = endTiming();
     if (measure && measure.bytes > 0) summary += " Tardó " + formatClock(measure.seconds) + ".";
     rememberDiskSpeed(measure);
-    if (stopped) summary += " Lo que faltó se copiará en el próximo backup (vuelve a escanear).";
+    if (destinationGone) summary += " Reconecta el mismo disco y vuelve a escanear.";
+    else if (stopped) summary += " Vuelve a escanear para identificar lo que falta copiar.";
     log(summary);
     completed = !stopped;
     if (completed) await copyPortableToDisk();
@@ -3083,6 +3093,8 @@ function renderMissingFilesCard(sourceName, localPath, missingFiles) {
     setBusy(true);
     restoreSelectedBtn.disabled = true;
     try {
+      const policy = await window.kopiaAPI.confirmRestore(toRestore, targetDir);
+      if (!policy) return;
       const avgSize = toRestore.reduce((t, f) => t + (f.size || 0), 0) / toRestore.length;
       let concurrency = 3;
       try {
@@ -3095,10 +3107,10 @@ function renderMissingFilesCard(sourceName, localPath, missingFiles) {
       beginTiming(toRestore.reduce((t, f) => t + (Number(f.size) || 0), 0));
       const op = startStoppable();
       const result = await window.kopiaAPI
-        .restoreCopyFiles(toRestore, targetDir, { concurrency, opId: op.id })
+        .restoreCopyFiles(toRestore, targetDir, { concurrency, opId: op.id, policy })
         .finally(endStoppable);
       endTiming();
-      log((result.stopped ? "Restauración detenida. " : "") + "Restaurados: " + result.copied + " archivos a " + targetDir);
+      logRestoreResult(result, toRestore.length, targetDir);
       if (result.errors.length) {
         result.errors.forEach((e) => log("Error restaurando: " + e.file + " — " + e.error));
       }
@@ -3116,6 +3128,15 @@ function renderMissingFilesCard(sourceName, localPath, missingFiles) {
 
 // No depende de comparar contra una carpeta local: sirve justo cuando esa
 // carpeta (o el usuario de Windows) ya no existe, por ejemplo tras formatear.
+function logRestoreResult(result, total, targetDir) {
+  let summary = (result.stopped ? "Restauración detenida. " : "") +
+    "Restaurados " + result.copied + " de " + total + " en " + targetDir +
+    ". Omitidos: " + result.skipped + ". Dañados: " + result.damaged + ".";
+  const pending = total - result.copied - result.skipped - result.errors.length;
+  if (pending > 0) summary += " Pendientes: " + pending + ".";
+  log(summary);
+}
+
 async function loadFullRestoreList() {
   els.restoreFullList.textContent = "";
 
@@ -3330,6 +3351,9 @@ function renderFullRestoreRow(sourceName) {
     setBusy(true);
     btn.disabled = true;
     try {
+      const planned = withRestoreFolder(sourceName, files);
+      const policy = await window.kopiaAPI.confirmRestore(planned, targetDir);
+      if (!policy) return;
       log(sourceName + ": restaurando " + formatCount(files.length, "archivo", "archivos") + " en " + shownTarget + "...");
 
       const avgSize = files.reduce((t, file) => t + (file.size || 0), 0) / files.length;
@@ -3344,13 +3368,10 @@ function renderFullRestoreRow(sourceName) {
       beginTiming(files.reduce((t, file) => t + (Number(file.size) || 0), 0));
       const op = startStoppable();
       const result = await window.kopiaAPI
-        .restoreCopyFiles(withRestoreFolder(sourceName, files), targetDir, { concurrency, opId: op.id })
+        .restoreCopyFiles(planned, targetDir, { concurrency, opId: op.id, policy })
         .finally(endStoppable);
       endTiming();
-      log(
-        (result.stopped ? "Restauración detenida. " : "") +
-          sourceName + ": restaurados " + result.copied + " de " + files.length + " archivo(s) en " + shownTarget
-      );
+      logRestoreResult(result, files.length, shownTarget);
       if (result.errors.length) {
         result.errors.forEach((e) => log("Error restaurando: " + e.file + " — " + e.error));
       }

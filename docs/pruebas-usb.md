@@ -33,6 +33,34 @@ Los totales se calcularon antes de redondear. Coincidieron los 108 hashes y los 
 
 Los instaladores sirvieron como datos de prueba. La interrupción se provocó truncando una copia temporal del origen. Se retiraron las carpetas de prueba del PC y de la USB. Ambos fallos se manejaron como se esperaba y la corrida no requirió cambios de código.
 
+## Carga paralela, cancelación y reanudación
+
+Se probó el motor del commit `439ef64` en la misma Kingston exFAT con 512 archivos sintéticos en 16 carpetas, cuatro de ellos de 16 MiB. El total fue de 81 878 202 bytes y se permitieron cuatro copias simultáneas.
+
+| Etapa | Resultado | Tiempo |
+| --- | --- | ---: |
+| Cancelación al alcanzar 128 copias registradas | La cola dejó de iniciar tareas. Terminaron 131 archivos en total, incluidos los que ya estaban en curso. | 14,25 s |
+| Reanudación | El banco de pruebas reenvió los 381 archivos pendientes sin recopiarlos todos. | 6,98 s |
+| Restauración y verificación | Los 512 SHA-256 coincidieron con el origen y en el respaldo quedaron cero archivos temporales de copia. | 3,95 s |
+
+Se usaron directamente las funciones del motor. La reanudación se simuló reenviando la lista pendiente en el mismo proceso. Queda por validar el cierre, la reapertura y la reanudación desde la aplicación empaquetada. Se retiraron las carpetas de prueba del PC y de la USB.
+
+## Preparación de V4.0.4
+
+- El aviso de interrupción vincula la revisión y la limpieza a la identidad del disco seleccionado. La acción vuelve a escanear los orígenes para identificar lo pendiente.
+- Una primera corrida de cierre brusco dejó un temporal bloqueado en Windows. Se corrigió la limpieza para conservar el diario cuando un temporal sigue bloqueado. Una nueva prueba automatizada verifica el bloqueo y el reintento posterior.
+- La restauración muestra la ruta y anticipa los conflictos. Permite omitir, conservar ambos o reemplazar. El registro separa restaurados, omitidos, dañados y pendientes.
+- La barra diferencia copia y verificación, restauración y copia de la portable. Para la portable muestra el progreso en unidades legibles.
+- Pasaron 173 pruebas y el lint. La distribución V4.0.4 incorpora un archivo de sumas SHA-256 para el instalador y la portable.
+
+### Prueba de la compilación V4.0.4 en Windows 11 Pro
+
+Se abrió la app empaquetada en un perfil aislado y se usaron las dos carpetas reales V4.0.1 y V4.0.2 como orígenes. Se comprobó desde IPC que la limpieza rechaza el identificador de otro volumen real. Se terminó el proceso de aplicación durante una copia con diario activo y, al abrirla de nuevo, se mostró el aviso. Después de revisar, volver a escanear y copiar, los 108 archivos coincidieron con los originales y sus manifiestos por SHA-256.
+
+La opción «Conservar ambos» restauró los 54 archivos de V4.0.1 y conservó el archivo preexistente. Luego se dañó un archivo de la copia de prueba en la USB y se eligió «Reemplazar». El registro indicó un archivo dañado y el destino preexistente se mantuvo. Los cuadros nativos de selección y confirmación se contestaron mediante automatización.
+
+Se generaron y verificaron el instalador y la portable V4.0.4 de Windows x64 y sus sumas SHA-256. Ambas compilaciones están sin firma. Quedan pendientes la desconexión y sustitución físicas de la USB, la restauración cifrada desde la interfaz y la instalación limpia o actualización a través del instalador, incluida una prueba en Windows 10.
+
 ## Alcance
 
 La corrida de las dos carpetas cubrió copia completa y restauración sin cifrar con el motor de Kiopia. Las pruebas de esta sección usaron archivos reales como datos, sin ejecutar los instaladores. Queda pendiente medir contra el Explorador o Robocopy con un protocolo comparable, y repetir el flujo desde la aplicación empaquetada.

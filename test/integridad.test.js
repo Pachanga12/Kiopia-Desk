@@ -24,6 +24,7 @@ const {
   hashFileAsync,
   copyFileVerified,
   restoreFileVerified,
+  restoreDestination,
   writeVersionAtomic,
   ContentIndex,
   copyOneTask,
@@ -58,6 +59,48 @@ test("las rutas nuevas se permiten y una unión de directorios se rechaza", (t) 
   fs.symlinkSync(other, alias, process.platform === "win32" ? "junction" : "dir");
   const redirected = path.join(alias, "archivo.txt");
   assert.throws(() => assertNoPathRedirect(redirected), { code: "PATH_REDIRECT" });
+});
+
+test("restauración: omitir, conservar ambos o reemplazar sin reutilizar un destino", (t) => {
+  const [root] = tempDirs(t, 1);
+  const original = path.join(root, "informe.txt");
+  fs.writeFileSync(original, "existente");
+  assert.equal(restoreDestination(root, "informe.txt", "skip", new Set()), null);
+
+  const reserved = new Set();
+  const first = restoreDestination(root, "informe.txt", "keep", reserved);
+  const second = restoreDestination(root, "informe.txt", "keep", reserved);
+  assert.equal(first, path.join(root, "informe (restaurado 1).txt"));
+  assert.equal(second, path.join(root, "informe (restaurado 2).txt"));
+  assert.equal(fs.readFileSync(original, "utf8"), "existente");
+
+  assert.equal(restoreDestination(root, "informe.txt", "replace", reserved), original);
+  assert.throws(() => restoreDestination(root, "informe.txt", "replace", reserved), /mismo destino/);
+  fs.mkdirSync(path.join(root, "carpeta"));
+  assert.equal(restoreDestination(root, "carpeta", "skip", new Set()), null);
+  assert.throws(() => restoreDestination(root, "carpeta", "replace", new Set()), /no es un archivo/);
+});
+
+test("la limpieza conserva el diario mientras Windows mantiene un temporal bloqueado", (t) => {
+  const [root] = tempDirs(t, 1);
+  const journalDir = path.join(root, "journal");
+  const relative = path.join("KiopiaDesk_Backup", "foto.jpg");
+  const temporary = tmpPathFor(path.join(root, relative));
+  fs.mkdirSync(path.dirname(temporary), { recursive: true });
+  fs.writeFileSync(temporary, "incompleto");
+  const journal = startJournal(journalDir, [{ relativeDest: relative }]);
+  const unlink = fs.unlinkSync;
+  const mock = t.mock.method(fs, "unlinkSync", (file) => {
+    if (file === temporary) throw Object.assign(new Error("bloqueado"), { code: "EBUSY" });
+    return unlink(file);
+  });
+  assert.equal(checkJournals(journalDir, root).blockedFiles, 1);
+  assert.ok(fs.existsSync(journal));
+  assert.ok(fs.existsSync(temporary));
+  mock.mock.restore();
+  assert.equal(checkJournals(journalDir, root).filesCleaned, 1);
+  assert.ok(!fs.existsSync(journal));
+  assert.ok(!fs.existsSync(temporary));
 });
 
 // --- isInside ----------------------------------------------------------------

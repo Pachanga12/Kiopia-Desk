@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag_name && format('refs/tags/{0}', github.event.inputs.tag_name) || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -43,6 +45,19 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.event.inputs.tag_name || github.ref_name }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:RELEASE_TAG -ne "v$version") { throw "La etiqueta no coincide con package.json." }
+          $files = @(Get-ChildItem dist,dist/portable -File -Filter *.exe | Sort-Object Name)
+          if ($files.Count -ne 2) { throw "Se esperaban un instalador y una portable." }
+          $files | ForEach-Object {
+            "$((Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
+          } | Set-Content -Encoding utf8 dist/SHA256SUMS.txt
+
       - name: Create release
         uses: softprops/action-gh-release@v2
         with:
@@ -51,4 +66,5 @@ jobs:
           files: |
             dist/*.exe
             dist/portable/*.exe
+            dist/SHA256SUMS.txt
           generate_release_notes: true
