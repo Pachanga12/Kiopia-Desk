@@ -23,6 +23,7 @@ El instalador para Windows está en **[Releases](https://github.com/Pachanga12/K
 - **Desinstalar** (desde "Agregar o quitar programas") pide confirmación, recuerda que **los backups de tus discos no se borran**, ofrece **"Borrar también mi configuración"** (desmarcada) y termina con "Muchas gracias por usar Kiopia Desk". También quita el acceso directo del escritorio.
 - Nada de la app pide permiso de administrador, tampoco cifrar las copias.
 - Para más detalle técnico del código, ver [docs/arquitectura.md](docs/arquitectura.md).
+- Para ver los cambios, la compatibilidad y dónde recuperar cada edición, consulta el [historial de versiones](docs/historial-versiones.md).
 - Página del producto: **https://pachanga12.github.io/Kiopia-Desk/** (código en [web/](web/index.html): HTML, CSS y JS sin compilar; se publica sola con GitHub Pages cada vez que cambia, ver `.github/workflows/pages.yml`).
 
 ---
