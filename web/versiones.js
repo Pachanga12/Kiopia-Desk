@@ -113,7 +113,7 @@ window.KD_VERSIONES = [
     "resumen": "Una versión nueva de verdad: diseño nuevo, copia que no puede quedar a medias, cifrado del disco con BitLocker y un repaso completo de seguridad.",
     "puntos": [
       "Nuevo nombre y diseño («Kopia Desk v2»): tema claro y oscuro, ventana sin marco, icono nuevo.",
-      "Copia atómica y verificada: cada archivo se copia a un temporal, se compara su SHA-256 con el original y sólo entonces reemplaza al anterior. Un corte nunca deja un archivo del backup roto.",
+      "Copia atómica y verificada: cada archivo se copia a un temporal, se compara su SHA-256 con el original y sólo entonces reemplaza al anterior. Si la escritura se interrumpe antes del reemplazo, se conserva el archivo anterior.",
       "El historial sólo apunta lo que se copió y verificó; lo que falló vuelve a salir en el próximo escaneo.",
       "Si sólo cambió la fecha, se compara el SHA-256 completo (el hash rápido ya no decide nada)."
     ]
@@ -172,9 +172,9 @@ window.KD_VERSIONES = [
     "nombre": "Copias cifradas",
     "fecha": "30-09-2026",
     "tipo": "App de escritorio · Electron 43",
-    "resumen": "Copias cifradas propias que se abren en cualquier Windows, con o sin la app.",
+    "resumen": "Copias cifradas propias que se abren en Windows 10 y 11, con la app o con la herramienta de recuperación.",
     "puntos": [
-      "BitLocker no existe en Windows Home, y una USB cifrada desde Home no se podía abrir en otro equipo. Ahora Kopia Desk cifra las copias ella misma (AES-256): funciona en cualquier Windows y en cualquier USB (FAT32, exFAT o NTFS), sin permisos de administrador.",
+      "La activación de BitLocker To Go depende de la edición de Windows. Desde esta versión, Kopia Desk cifra las copias con AES-256 en Windows 10 y 11 y admite FAT32, exFAT y NTFS, sin permisos de administrador.",
       "Se cifra el contenido y también los nombres de archivos y carpetas: en la USB sólo se ven nombres sin sentido como datos\\3f\\9a1c….kdc.",
       "Se activa en el panel del disco con una contraseña. Kopia Desk muestra una sola vez la clave de recuperación y no deja seguir hasta confirmar que se guardó fuera de la USB.",
       "Para copiar o restaurar se abre con la contraseña (o la clave); Cerrar ahora y Cambiar contraseña… están en el mismo panel."

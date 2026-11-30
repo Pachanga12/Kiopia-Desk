@@ -6,7 +6,7 @@
     <title>Kiopia Desk v4 — Copias de seguridad para Windows, cifradas si quieres</title>
     <meta
       name="description"
-      content="Kiopia Desk hace copias de seguridad de tus carpetas en una USB o disco externo, verificando cada archivo, y las cifra con tu contraseña si quieres. Gratis, de código abierto y para cualquier Windows."
+      content="Kiopia Desk hace copias de seguridad de tus carpetas en una USB o disco externo, verificando cada archivo, y las cifra con tu contraseña si quieres. Gratis, de código abierto y para Windows 10 y 11."
     />
     <meta name="color-scheme" content="dark" />
     <meta
@@ -15,24 +15,8 @@
     />
     <link rel="icon" href="img/icono.png" />
     <link rel="stylesheet" href="estilos.css" />
-    <script src="js-activo.js"></script>
   </head>
   <body>
-    <!-- Animación de entrada: una vez por visita (js-activo.js y app.js). Sin
-         JavaScript no se muestra. -->
-    <div class="intro" id="intro" aria-hidden="true">
-      <div class="intro-centro">
-        <div class="intro-logo">
-          <span class="intro-onda"></span>
-          <span class="intro-onda intro-onda-2"></span>
-          <img src="img/icono.png" alt="" width="104" height="104" />
-        </div>
-        <p class="intro-nombre"><span class="intro-texto">Kiopia Desk</span><small>V4</small></p>
-        <p class="intro-lema">Tus archivos, a salvo.</p>
-        <div class="intro-barra"><span></span></div>
-      </div>
-    </div>
-
     <a class="saltar" href="#contenido">Saltar al contenido</a>
 
     <!-- Barra de navegación -->
@@ -51,13 +35,13 @@
           <a href="#preguntas">Preguntas</a>
         </nav>
         <a class="boton boton-sm" href="#descargar">Descargar</a>
-        <button class="menu-boton" id="menuBoton" type="button" aria-label="Abrir el menú" aria-expanded="false" aria-controls="menu">
+        <button class="menu-boton" id="menuBoton" hidden type="button" aria-label="Abrir el menú" aria-expanded="false" aria-controls="menu">
           <span></span><span></span><span></span>
         </button>
       </div>
     </header>
 
-    <main id="contenido">
+    <main id="contenido" tabindex="-1">
       <!-- Portada -->
       <section class="portada" id="inicio">
         <!-- Aurora: tres luces que flotan despacio (estilos.css → «Aurora»). -->
@@ -67,89 +51,76 @@
           <span class="aurora aurora-c"></span>
         </div>
         <div class="contenedor portada-in">
-          <a class="novedad aparece" href="#historia">
-            <span class="novedad-etiqueta">Nuevo en v4.0</span>
-            Kopia Desk ahora se llama Kiopia Desk
-            <span aria-hidden="true">→</span>
-          </a>
           <h1 class="aparece">Tus archivos, a salvo.<br /><span class="degradado">Y cifrados si lo quieres.</span></h1>
-          <p class="entrada aparece">
+          <p class="entrada">
             Kiopia Desk copia tus carpetas a una USB o a un disco externo, comprueba cada archivo y sólo copia lo que cambió.
-            Con una contraseña, nadie más puede ver ni tus archivos ni sus nombres.
+            Si activas el cifrado, protege con contraseña tanto el contenido como los nombres de los archivos.
           </p>
-          <div class="acciones aparece">
+          <div class="acciones">
             <a class="boton boton-grande" href="#descargar">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" /></svg>
               Descargar para Windows
             </a>
             <a class="boton boton-fantasma boton-grande" href="#como">Cómo funciona</a>
           </div>
-          <ul class="sellos aparece" aria-label="Datos rápidos">
+          <ul class="sellos" aria-label="Datos rápidos">
             <li>Gratis y de código abierto</li>
             <li>Windows 10 y 11, también Home</li>
             <li>Sin permisos de administrador</li>
           </ul>
 
-          <figure class="ventana aparece luz" id="ventanaPortada">
+          <figure class="ventana luz" id="ventanaPortada">
             <div class="ventana-marco">
-              <img src="img/app.png" width="1220" height="696" alt="Kiopia Desk v4 con una carpeta respaldada en una USB y las copias cifradas abiertas" />
+              <img src="img/app.webp" width="1220" height="696" fetchpriority="high" alt="Kiopia Desk v4 con una carpeta respaldada en una USB y las copias cifradas abiertas" />
             </div>
           </figure>
         </div>
       </section>
 
-      <!-- Cifras -->
-      <section class="cifras contenedor" aria-label="Kiopia Desk en cifras">
-        <div class="cifra aparece"><strong data-contar="256">0</strong><span>bits de cifrado AES</span></div>
-        <div class="cifra aparece"><strong data-contar="167">0</strong><span>pruebas automáticas</span></div>
-        <div class="cifra aparece"><strong data-contar="100" data-sufijo="%">0</strong><span>de los archivos verificados al copiar</span></div>
-        <div class="cifra aparece"><strong>0</strong><span>datos enviados a internet</span></div>
-      </section>
-
       <!-- Funciones -->
       <section class="seccion contenedor" id="funciones">
-        <header class="cabecera aparece">
+        <header class="cabecera">
           <p class="antetitulo">Funciones</p>
           <h2>Todo lo que un backup necesita.<br />Nada que estorbe.</h2>
           <p>Pensado para quien quiere su copia hecha y bien hecha, sin configurar nada raro.</p>
         </header>
         <div class="rejilla">
-          <article class="tarjeta grande luz aparece">
+          <article class="tarjeta grande luz">
             <div class="icono">
               <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
             </div>
             <h3>Copia verificada</h3>
             <p>
               Cada archivo se copia a un temporal, se compara su huella SHA-256 con la del original y sólo entonces ocupa su
-              sitio. Un corte de luz nunca deja un archivo del backup a medias.
+              sitio. Si se corta la copia antes de la verificación, se conserva el archivo anterior.
             </p>
           </article>
-          <article class="tarjeta luz aparece">
+          <article class="tarjeta luz">
             <div class="icono"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9" /><path d="M20 4v5h-5" /><path d="M20 12a8 8 0 0 1-14 5.3L4 15" /><path d="M4 20v-5h5" /></svg></div>
             <h3>Sólo lo que cambió</h3>
             <p>Detecta lo nuevo, lo cambiado y lo borrado. Tú decides qué se copia antes de tocar nada.</p>
           </article>
-          <article class="tarjeta luz aparece">
+          <article class="tarjeta luz">
             <div class="icono"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg></div>
             <h3>Cifrado con tu contraseña</h3>
             <p>Contenido y nombres cifrados con AES-256. Clave de recuperación por si la olvidas.</p>
           </article>
-          <article class="tarjeta luz aparece">
+          <article class="tarjeta luz">
             <div class="icono"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" /></svg></div>
             <h3>Se abre en otro PC</h3>
-            <p>En la USB quedan <b>Abrir-KiopiaDesk</b> y Kiopia Desk portable: tus archivos, en cualquier Windows, sin instalar nada.</p>
+            <p>En la USB quedan <b>Abrir-KiopiaDesk</b> y Kiopia Desk portable: tus archivos en Windows 10 y 11, sin instalar Kiopia.</p>
           </article>
-          <article class="tarjeta luz aparece">
+          <article class="tarjeta luz">
             <div class="icono"><svg viewBox="0 0 24 24"><path d="M12 8v5l3 2" /><circle cx="12" cy="12" r="9" /></svg></div>
             <h3>Versiones anteriores</h3>
             <p>Antes de sobrescribir un archivo cambiado, guarda cómo era. Deshacer un error es posible.</p>
           </article>
-          <article class="tarjeta luz aparece">
+          <article class="tarjeta luz">
             <div class="icono"><svg viewBox="0 0 24 24"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><path d="M12 11v5m-2.5-2.5L12 16l2.5-2.5" /></svg></div>
             <h3>Restaura lo que quieras</h3>
             <p>Una carpeta entera, sólo algunas subcarpetas o únicamente lo que falta en tu PC.</p>
           </article>
-          <article class="tarjeta ancha luz aparece">
+          <article class="tarjeta ancha luz">
             <div class="icono"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg></div>
             <h3>Rápido y a tu ritmo</h3>
             <p>
@@ -162,12 +133,12 @@
 
       <!-- Misión y visión -->
       <section class="seccion contenedor contenedor-estrecho" id="mision">
-        <header class="cabecera aparece">
+        <header class="cabecera">
           <p class="antetitulo">Misión y visión</p>
           <h2>Por qué existe Kiopia Desk.</h2>
         </header>
         <div class="mision-vision">
-          <article class="tarjeta luz aparece">
+          <article class="tarjeta luz">
             <div class="icono">
               <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
             </div>
@@ -177,13 +148,13 @@
               sin depender de internet, de una empresa, ni de pagar una suscripción para cuidar lo suyo.
             </p>
           </article>
-          <article class="tarjeta luz aparece">
+          <article class="tarjeta luz">
             <div class="icono">
               <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9" /><path d="M20 4v5h-5" /><path d="M20 12a8 8 0 0 1-14 5.3L4 15" /><path d="M4 20v-5h5" /></svg>
             </div>
             <h3>Visión</h3>
             <p>
-              Que hacer la copia de seguridad sea tan simple como conectar una USB — en cualquier PC con Windows, sin
+              Que hacer la copia de seguridad sea tan simple como conectar una USB en un PC compatible, sin
               instalar nada y sin pagar nada — hasta que hacerlo bien sea, por fin, más fácil que no hacerlo.
             </p>
           </article>
@@ -192,19 +163,19 @@
 
       <!-- Cómo funciona -->
       <section class="seccion contenedor" id="como">
-        <header class="cabecera aparece">
+        <header class="cabecera">
           <p class="antetitulo">Cómo funciona</p>
           <h2>Tres pasos y listo.</h2>
           <p>La primera vez, un tutorial te enseña cada parte de la ventana.</p>
         </header>
         <ol class="pasos">
-          <li class="paso aparece"><span class="paso-num">1</span><h3>Elige tus carpetas</h3><p>Fotos, Documentos o cualquier otra, con un clic.</p></li>
-          <li class="paso aparece"><span class="paso-num">2</span><h3>Conecta tu USB</h3><p>Kiopia Desk la reconoce aunque cambie de letra. Si quieres, ponle contraseña.</p></li>
-          <li class="paso aparece"><span class="paso-num">3</span><h3>Escanea y copia</h3><p>Ves qué se va a copiar, si cabe y cuánto tarda. Pulsas «Copiar».</p></li>
+          <li class="paso"><span class="paso-num">1</span><h3>Elige tus carpetas</h3><p>Fotos, Documentos o cualquier otra, con un clic.</p></li>
+          <li class="paso"><span class="paso-num">2</span><h3>Conecta tu USB</h3><p>Kiopia Desk la reconoce aunque cambie de letra. Si quieres, ponle contraseña.</p></li>
+          <li class="paso"><span class="paso-num">3</span><h3>Escanea y copia</h3><p>Ves qué se va a copiar, si cabe y cuánto tarda. Pulsas «Copiar».</p></li>
         </ol>
-        <figure class="ventana ventana-media aparece luz">
+        <figure class="ventana ventana-media luz">
           <div class="ventana-marco">
-            <img src="img/tutorial.png" width="1220" height="696" loading="lazy" alt="El tutorial de Kiopia Desk resaltando el paso «Elige qué respaldar»" />
+            <img src="img/tutorial.webp" width="1220" height="696" loading="lazy" alt="El tutorial de Kiopia Desk resaltando el paso «Elige qué respaldar»" />
           </div>
           <figcaption>El tutorial resalta cada parte la primera vez que abres la app.</figcaption>
         </figure>
@@ -212,16 +183,16 @@
 
       <!-- Demo del cifrado -->
       <section class="seccion contenedor" id="cifrado">
-        <header class="cabecera aparece">
+        <header class="cabecera">
           <p class="antetitulo">Cifrado · pruébalo</p>
           <h2>Así se ve tu USB<br />con y sin contraseña.</h2>
           <p>
-            Pulsa <b>Cifrar</b> y mira qué vería alguien que encontrara tu USB. Los nombres se calculan de verdad aquí, en tu
-            navegador, con HMAC-SHA-256, como hace Kiopia Desk.
+            Explora los archivos de ejemplo, pulsa <b>Cifrar</b> y vuelve a abrirlos con la contraseña de la demo. Todo ocurre en tu navegador.
           </p>
         </header>
 
-        <div class="demo aparece" id="demo" data-estado="claro">
+        <noscript><p>Activa JavaScript para probar el cifrado interactivo. También puedes consultar la <a href="https://github.com/Pachanga12/Kiopia-Desk#cifrado-de-las-copias">guía de cifrado y recuperación</a>.</p></noscript>
+        <div class="demo" id="demo" data-estado="claro" hidden>
           <div class="demo-barra">
             <div class="demo-disco">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2" /><path d="M7 12h.01M11 12h6" /></svg>
@@ -243,23 +214,24 @@
             </button>
             <form class="demo-abrir" id="demoAbrir" hidden>
               <label for="demoClave">Contraseña</label>
-              <input id="demoClave" type="password" autocomplete="off" placeholder="Escribe: kiopia2026" />
+              <input id="demoClave" type="password" autocomplete="off" aria-describedby="demoAyuda demoError" />
               <button class="boton" type="submit">Abrir</button>
+              <span id="demoAyuda">Contraseña de prueba: <code>kiopia2026</code></span>
               <span class="demo-error" id="demoError" aria-live="polite"></span>
             </form>
           </div>
         </div>
 
         <div class="duo">
-          <figure class="ventana aparece luz">
+          <figure class="ventana luz">
             <div class="ventana-marco">
-              <img src="img/clave.png" width="1220" height="696" loading="lazy" alt="Kiopia Desk mostrando la clave de recuperación una sola vez" />
+              <img src="img/clave.webp" width="1220" height="696" loading="lazy" alt="Kiopia Desk mostrando la clave de recuperación una sola vez" />
             </div>
             <figcaption><b>Clave de recuperación.</b> Se muestra una sola vez y no se sigue hasta confirmar que la guardaste.</figcaption>
           </figure>
-          <figure class="ventana aparece luz">
+          <figure class="ventana luz">
             <div class="ventana-marco ventana-marco-claro">
-              <img src="img/abrir.png" width="876" height="619" loading="lazy" alt="La ventana de Abrir-KiopiaDesk con las carpetas del backup cifrado" />
+              <img src="img/abrir.webp" width="876" height="619" loading="lazy" alt="La ventana de Abrir-KiopiaDesk con las carpetas del backup cifrado" />
             </div>
             <figcaption><b>Sin la app.</b> Doble clic en Abrir-KiopiaDesk en la USB: pide la contraseña y te deja ver y sacar tus archivos.</figcaption>
           </figure>
@@ -268,16 +240,16 @@
 
       <!-- Comparativa -->
       <section class="seccion contenedor" id="comparativa">
-        <header class="cabecera aparece">
+        <header class="cabecera">
           <p class="antetitulo">Comparativa</p>
           <h2>¿Por qué no BitLocker o VeraCrypt?</h2>
           <p>Son muy buenos, pero no pensados para llevarte tu backup a cualquier PC.</p>
         </header>
-        <div class="tabla-envoltura aparece" role="region" aria-label="Comparativa" tabindex="0">
+        <div class="tabla-envoltura" role="region" aria-label="Comparativa" tabindex="0">
           <table class="tabla">
             <thead>
               <tr>
-                <th scope="col"></th>
+                <th scope="col">Función</th>
                 <th scope="col" class="destacada">Kiopia Desk v4</th>
                 <th scope="col">BitLocker</th>
                 <th scope="col">VeraCrypt portable</th>
@@ -287,39 +259,38 @@
               <tr><th scope="row">Cifrar desde Windows Home</th><td class="destacada si">Sí</td><td class="no">No</td><td class="si">Sí</td></tr>
               <tr><th scope="row">Abrir en otro PC sin instalar nada</th><td class="destacada si">Sí</td><td class="si">Sí</td><td class="no">No</td></tr>
               <tr><th scope="row">Sin permisos de administrador</th><td class="destacada si">Sí</td><td class="parcial">Para abrir</td><td class="no">No</td></tr>
-              <tr><th scope="row">Cualquier USB (FAT32, exFAT, NTFS)</th><td class="destacada si">Sí</td><td class="si">Sí</td><td class="si">Sí</td></tr>
+              <tr><th scope="row">Copias en FAT32, exFAT o NTFS</th><td class="destacada si">Sí</td><td class="si">Sí</td><td class="si">Sí</td></tr>
               <tr><th scope="row">Hace el backup por ti</th><td class="destacada si">Sí</td><td class="no">No</td><td class="no">No</td></tr>
               <tr><th scope="row">Gratis y de código abierto</th><td class="destacada si">Sí</td><td class="no">No</td><td class="si">Sí</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="nota aparece">
-          BitLocker cifra el disco entero y lo abre cualquier Windows, pero sólo se puede activar desde Windows Pro. VeraCrypt
-          necesita instalar un controlador, y en un PC ajeno casi nunca tendrás permiso de administrador.
+        <p class="nota">
+          BitLocker cifra el volumen y su activación depende de la edición de Windows. VeraCrypt usa un controlador y puede requerir permisos de administrador. FAT32 admite archivos individuales de hasta 4 GiB menos un byte.
         </p>
       </section>
 
       <!-- Historia -->
       <section class="seccion contenedor" id="historia">
-        <header class="cabecera aparece">
+        <header class="cabecera">
           <p class="antetitulo">Historia</p>
           <h2>De una página web a la v4.</h2>
-          <p>Diecinueve versiones en tres meses. Pulsa una para ver qué trajo.</p>
+          <p>Consulta qué cambió en cada versión o abre el <a href="https://github.com/Pachanga12/Kiopia-Desk/blob/main/docs/historial-versiones.md">historial técnico completo</a>.</p>
         </header>
-        <div class="historia aparece">
-          <div class="linea" id="linea" role="tablist" aria-label="Versiones"></div>
-          <article class="detalle" id="detalle" role="tabpanel" aria-live="polite"></article>
+        <div class="historia">
+          <div class="linea" id="linea" hidden role="tablist" aria-label="Versiones"></div>
+          <article class="detalle" id="detalle" hidden role="tabpanel" aria-live="polite"></article>
         </div>
       </section>
 
       <!-- Preguntas -->
       <section class="seccion contenedor contenedor-estrecho" id="preguntas">
-        <header class="cabecera aparece">
+        <header class="cabecera">
           <p class="antetitulo">Preguntas</p>
           <h2>Lo que más se pregunta.</h2>
         </header>
         <div class="preguntas" id="listaPreguntas">
-          <details class="pregunta aparece">
+          <details class="pregunta">
             <summary>¿Y si olvido la contraseña?</summary>
             <p>
               Usa la clave de recuperación que Kiopia Desk te mostró al cifrar: abre las copias igual que la contraseña y te
@@ -327,34 +298,33 @@
               no te deja seguir hasta que confirmas que la guardaste fuera de la USB.
             </p>
           </details>
-          <details class="pregunta aparece">
+          <details class="pregunta">
             <summary>¿Funciona en Windows Home?</summary>
             <p>Sí. Todo, incluido el cifrado, funciona en Windows 10 y 11, Home o Pro, y sin permisos de administrador.</p>
           </details>
-          <details class="pregunta aparece">
+          <details class="pregunta">
             <summary>¿Necesito Kiopia Desk para recuperar mis archivos?</summary>
             <p>
               No. Si las copias no están cifradas, son carpetas normales que abres desde el Explorador. Si están cifradas,
               haz doble clic en <b>Abrir-KiopiaDesk</b> dentro de la USB, o abre <b>Kiopia Desk (portable)</b>, que viaja en la
-              misma USB y funciona sin instalar.
+              misma USB y funciona sin instalar. Consulta la <a href="https://github.com/Pachanga12/Kiopia-Desk#cifrado-de-las-copias">guía de recuperación</a>.
             </p>
           </details>
-          <details class="pregunta aparece">
+          <details class="pregunta">
             <summary>¿Qué pasa si se desconecta la USB o se va la luz a mitad?</summary>
             <p>
-              Nada grave: cada archivo se copia primero a un temporal y sólo sustituye al anterior cuando está entero y
-              verificado. Al volver, Kiopia Desk avisa de lo que quedó a medias, lo limpia y lo copia en el siguiente backup.
+              Kiopia Desk verifica cada archivo antes de sustituir la copia anterior. Si se interrumpe el respaldo, vuelve a conectar el mismo disco y ejecuta otro escaneo para identificar lo pendiente.
             </p>
           </details>
-          <details class="pregunta aparece">
+          <details class="pregunta">
             <summary>¿Y si alguien borra Abrir-KiopiaDesk de la USB?</summary>
             <p>Es de solo lectura, así que Windows avisa antes de borrarlo. Y si aun así desaparece, Kiopia Desk lo vuelve a poner la próxima vez que conectes la USB.</p>
           </details>
-          <details class="pregunta aparece">
+          <details class="pregunta">
             <summary>¿Envía algo a internet?</summary>
             <p>No. Kiopia Desk no tiene cuenta, ni nube, ni estadísticas: tus archivos van de tu PC a tu disco y a ningún otro sitio.</p>
           </details>
-          <details class="pregunta aparece">
+          <details class="pregunta">
             <summary>¿Cuánto cuesta?</summary>
             <p>Nada. Es gratis y de código abierto, con licencia MIT.</p>
           </details>
@@ -362,17 +332,31 @@
       </section>
 
       <!-- Descargar -->
-      <section class="final" id="descargar">
+      <section class="final" id="descargar" data-version-publicada="V4.0.3">
         <div class="final-fondo" aria-hidden="true"></div>
-        <div class="contenedor final-in aparece">
+        <div class="contenedor final-in">
           <img src="img/icono.png" alt="" width="72" height="72" />
-          <h2>Tu primer backup, en cinco minutos.</h2>
-          <p>Descarga Kiopia Desk v4, elige tus carpetas y conecta tu USB.</p>
-          <a class="boton boton-grande" href="https://github.com/Pachanga12/Kiopia-Desk/releases/latest">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" /></svg>
-            Descargar Kiopia Desk v4
-          </a>
-          <p class="final-datos">Versión 4.0.3 · Windows 10 y 11 (64 bits) · Instalador en español · Incluye la versión portable</p>
+          <h2>Descargar Kiopia Desk</h2>
+          <p>Versión publicada 4.0.3 · Windows 10 y 11 de 64 bits</p>
+          <div class="opciones-descarga">
+            <div class="opcion-descarga">
+              <a class="boton boton-grande" href="https://github.com/Pachanga12/Kiopia-Desk/releases/download/v4.0.3/Kiopia.Desk.v4.Setup.4.0.3.exe">Instalador para Windows</a>
+              <p>197 MB · Instalación en español con acceso directo.</p>
+              <details>
+                <summary>SHA-256 del instalador</summary>
+                <code>a0cbe4c4e0eb32285cd9140b63dea2051b59db813368e665c5096d51b7091d68</code>
+              </details>
+            </div>
+            <div class="opcion-descarga">
+              <a class="boton boton-fantasma boton-grande" href="https://github.com/Pachanga12/Kiopia-Desk/releases/download/v4.0.3/KiopiaDesk-Portable.exe">Versión portable</a>
+              <p>93 MB · Ejecuta Kiopia sin instalarlo.</p>
+              <details>
+                <summary>SHA-256 de la portable</summary>
+                <code>94dbd47755a988c9d826dbf3de6eeba17c021931fe43a9ee6a3ce9fb09c70625</code>
+              </details>
+            </div>
+          </div>
+          <p class="final-datos"><a href="https://github.com/Pachanga12/Kiopia-Desk/releases/tag/v4.0.3">Novedades de la V4.0.3</a> · <a href="https://github.com/Pachanga12/Kiopia-Desk/releases/latest">Última publicación en GitHub</a></p>
         </div>
       </section>
     </main>

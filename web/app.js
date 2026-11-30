@@ -1,15 +1,17 @@
 "use strict";
 
-// Kiopia Desk v4 — página del producto: barra, animaciones al hacer scroll, luz
-// que sigue al cursor, demo del cifrado, historia de versiones y preguntas.
+// Navegación, demostración de cifrado e historial de versiones de Kiopia Desk.
 
 (function () {
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
   // --- Barra: fondo al bajar, menú en móvil y sección activa --------------------------
+  const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)");
+  document.documentElement.classList.add("js");
   const barra = $("#barra");
   const menuBoton = $("#menuBoton");
+  menuBoton.hidden = false;
   const alBajar = () => barra.classList.toggle("con-fondo", window.scrollY > 8);
   alBajar();
   window.addEventListener("scroll", alBajar, { passive: true });
@@ -26,7 +28,10 @@
   });
   $$("#menu a").forEach((a) => a.addEventListener("click", cerrarMenu));
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") cerrarMenu();
+    if (e.key === "Escape" && barra.classList.contains("menu-abierto")) {
+      cerrarMenu();
+      menuBoton.focus();
+    }
   });
 
   const enlaces = new Map($$("#menu a").map((a) => [a.getAttribute("href").slice(1), a]));
@@ -35,9 +40,15 @@
       (entradas) => {
         for (const en of entradas) {
           if (!en.isIntersecting) continue;
-          enlaces.forEach((a) => a.classList.remove("activa"));
+          enlaces.forEach((a) => {
+            a.classList.remove("activa");
+            a.removeAttribute("aria-current");
+          });
           const a = enlaces.get(en.target.id);
-          if (a) a.classList.add("activa");
+          if (a) {
+            a.classList.add("activa");
+            a.setAttribute("aria-current", "location");
+          }
         }
       },
       { rootMargin: "-45% 0px -50% 0px" }
@@ -56,75 +67,11 @@
     }).observe(aurora);
   }
 
-  // --- Animación de entrada (una vez por visita) -----------------------------------------
-  // js-activo.js decide en la cabecera si toca (pone .con-intro). Dura ~2 s y se
-  // salta con un clic, una tecla o la rueda. Cuando termina, entra la página.
-  const DURACION_INTRO = 2000;
-  const SALIDA_INTRO = 650;
-  const raiz = document.documentElement;
-  const introLista = new Promise((listo) => {
-    const intro = $("#intro");
-    if (!raiz.classList.contains("con-intro") || !intro) {
-      if (intro) intro.remove();
-      listo();
-      return;
-    }
-    try {
-      sessionStorage.setItem("kd-intro", "1");
-    } catch {
-      // sin almacenamiento: saldrá en cada visita
-    }
-    let saliendo = false;
-    const salir = () => {
-      if (saliendo) return;
-      saliendo = true;
-      quitarAtajos();
-      raiz.classList.add("intro-saliendo");
-      listo(); // la portada empieza a aparecer mientras la intro se desvanece
-      setTimeout(() => {
-        raiz.classList.remove("con-intro", "intro-saliendo");
-        intro.remove();
-      }, SALIDA_INTRO);
-    };
-    const atajos = ["pointerdown", "keydown", "wheel", "touchstart"];
-    const quitarAtajos = () => atajos.forEach((ev) => window.removeEventListener(ev, salir));
-    atajos.forEach((ev) => window.addEventListener(ev, salir, { passive: true }));
-    // Contado desde que se abrió la página (la animación empieza al dibujarse, no
-    // cuando llega este archivo): con conexión lenta no dura más.
-    setTimeout(salir, Math.max(300, DURACION_INTRO - performance.now()));
-  });
-  window.KD_INTRO = introLista; // para las pruebas
-
-  // --- Aparecer al hacer scroll ---------------------------------------------------------
-  // Después de la intro: si no, los bloques de la portada aparecerían escondidos debajo.
-  const aparecen = $$(".aparece");
-  if (!("IntersectionObserver" in window)) {
-    aparecen.forEach((el) => el.classList.add("visible"));
-  } else {
-    introLista.then(() => {
-      const obs = new IntersectionObserver(
-        (entradas) => {
-          for (const en of entradas) {
-            if (!en.isIntersecting) continue;
-            en.target.classList.add("visible");
-            obs.unobserve(en.target);
-          }
-        },
-        { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
-      );
-      // Los hermanos aparecen uno detrás de otro.
-      aparecen.forEach((el) => {
-        const hermanos = [...el.parentElement.children].filter((h) => h.classList.contains("aparece"));
-        el.style.transitionDelay = Math.min(hermanos.indexOf(el), 6) * 70 + "ms";
-        obs.observe(el);
-      });
-    });
-  }
-
   // --- Luz que sigue al cursor -------------------------------------------------------------
   if (window.matchMedia("(pointer: fine)").matches) {
     $$(".luz").forEach((el) => {
       el.addEventListener("pointermove", (e) => {
+        if (movimientoReducido.matches) return;
         const r = el.getBoundingClientRect();
         el.style.setProperty("--mx", e.clientX - r.left + "px");
         el.style.setProperty("--my", e.clientY - r.top + "px");
@@ -132,35 +79,9 @@
     });
   }
 
-  // --- Cifras que cuentan hacia arriba ------------------------------------------------------
-  const contar = (el) => {
-    const fin = Number(el.dataset.contar);
-    const sufijo = el.dataset.sufijo || "";
-    const t0 = performance.now();
-    const paso = (t) => {
-      const p = Math.min(1, (t - t0) / 1200);
-      el.textContent = Math.round(fin * (1 - Math.pow(1 - p, 3))) + sufijo;
-      if (p < 1) requestAnimationFrame(paso);
-    };
-    requestAnimationFrame(paso);
-  };
-  const cifras = $$("[data-contar]");
-  if ("IntersectionObserver" in window) {
-    const obs = new IntersectionObserver((entradas) => {
-      for (const en of entradas) {
-        if (!en.isIntersecting) continue;
-        contar(en.target);
-        obs.unobserve(en.target);
-      }
-    });
-    cifras.forEach((c) => obs.observe(c));
-  } else {
-    cifras.forEach(contar);
-  }
-
   // --- Demo del cifrado -------------------------------------------------------------------
   // Nombres opacos con HMAC-SHA-256 y contenido con AES-256-CBC (clave derivada con
-  // PBKDF2), igual que Kiopia Desk, pero en el navegador. Sin WebCrypto, se imita.
+  // PBKDF2) en una demostración simplificada. Sin WebCrypto, se indica la simulación.
   const CLAVE_DEMO = "kiopia2026";
   const ARCHIVOS = [
     { ruta: "Fotos/Vacaciones 2025/playa al atardecer.jpg", tam: "2,4 MB", texto: "(foto JPEG de 4032 × 3024 píxeles)" },
@@ -169,7 +90,7 @@
     { ruta: "Documentos/presupuesto 2026.xlsx", tam: "48 KB", texto: "(hoja de cálculo: ingresos, gastos y ahorro por meses)" },
     { ruta: "Documentos/contrato del piso.pdf", tam: "820 KB", texto: "(documento PDF de 12 páginas)" },
   ];
-  const LANZADOR = '@echo off\nrem Abre las copias cifradas de Kiopia Desk sin Kiopia Desk.\nstart "" powershell.exe -NoProfile -ExecutionPolicy Bypass -STA\n  -WindowStyle Hidden -File "%~dp0Recuperar-KiopiaDesk.ps1" -Accion Abrir';
+  const LANZADOR = "En una copia real, abre Abrir-KiopiaDesk.cmd desde la USB y escribe tu contraseña o clave de recuperación.";
   const LEEME = "ESTE BACKUP DE KIOPIA DESK ESTÁ CIFRADO\n\nPara ver o sacar tus archivos sin Kiopia Desk:\ndoble clic en Abrir-KiopiaDesk.cmd. Pide la\ncontraseña (o la clave de recuperación)...";
 
   const demo = $("#demo");
@@ -206,7 +127,7 @@
           const c = await subtle.encrypt({ name: "AES-CBC", iv }, kDatos, enc.encode(a.texto.repeat(6)));
           datos.set(a.ruta, "4b444331" + hex(iv) + hex(c)); // "KDC1" + iv + datos
         }
-        return { nombres, datos };
+        return { nombres, datos, simulado: false };
       } catch {
         // sigue con la imitación
       }
@@ -220,7 +141,7 @@
       nombres.set(a.ruta, h.slice(0, 2) + "/" + h.slice(2) + ".kdc");
       datos.set(a.ruta, "4b444331" + hexAzar(600));
     }
-    return { nombres, datos };
+    return { nombres, datos, simulado: true };
   }
 
   function volcado(hexTexto) {
@@ -245,10 +166,13 @@
     const n = document.createElement("span");
     n.className = "nombre";
     n.textContent = texto;
-    li.append(i, n);
     if (tipo === "archivo") {
-      li.tabIndex = 0;
-      li.setAttribute("role", "button");
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.append(i, n);
+      li.append(boton);
+    } else {
+      li.append(i, n);
     }
     return li;
   }
@@ -285,7 +209,11 @@
 
   function mostrar(clave) {
     elegido = clave;
-    $$("li", lista).forEach((li) => li.classList.toggle("elegido", li.dataset.clave === clave));
+    $$("li[data-tipo='archivo']", lista).forEach((li) => {
+      const seleccionado = li.dataset.clave === clave;
+      li.classList.toggle("elegido", seleccionado);
+      $("button", li).setAttribute("aria-pressed", String(seleccionado));
+    });
     const a = ARCHIVOS.find((x) => x.ruta === clave);
     if (demo.dataset.estado === "claro") {
       vistaTitulo.textContent = a ? a.ruta.split("/").pop() : "";
@@ -297,7 +225,7 @@
       vista.textContent = LANZADOR;
     } else if (clave === "#portable") {
       vistaTitulo.textContent = "Kiopia Desk (portable).exe";
-      vista.textContent = "Kiopia Desk completa en un solo archivo.\nSe abre en cualquier Windows sin instalar nada.";
+      vista.textContent = "Kiopia Desk completa en un solo archivo.\nSe abre en Windows 10 y 11 de 64 bits sin instalar Kiopia.";
     } else if (clave === "#leeme") {
       vistaTitulo.textContent = "LEEME-CIFRADO.txt";
       vista.textContent = LEEME;
@@ -309,6 +237,10 @@
 
   // Los nombres se «revuelven» hasta convertirse en el texto final.
   function revolver(els, finales, ms, alTerminar) {
+    if (movimientoReducido.matches) {
+      alTerminar();
+      return;
+    }
     const signos = "0123456789abcdef";
     const t0 = performance.now();
     const paso = (t) => {
@@ -342,12 +274,13 @@
       900,
       () => {
         demo.dataset.estado = "cifrado";
-        estado.textContent = "Cifrado: sin la contraseña no se ve ni un nombre";
+        estado.textContent = cifrado.simulado ? "Vista cifrada simulada" : "Cifrado: los nombres y el contenido quedan ocultos";
         pintarCifrado();
         mostrar(elegido.startsWith("#") ? "Documentos/notas privadas.txt" : elegido);
         botonCifrar.hidden = true;
         botonCifrar.disabled = false;
         formAbrir.hidden = false;
+        entradaClave.focus();
         errorClave.textContent = "";
         cifrando = false;
       }
@@ -389,21 +322,16 @@
   }
 
   if (demo) {
+    demo.hidden = false;
     pintarClaro();
     mostrar(elegido);
     botonCifrar.addEventListener("click", cifrar);
     formAbrir.addEventListener("submit", abrir);
     lista.addEventListener("click", (e) => {
-      const li = e.target.closest("li[data-tipo='archivo']");
-      if (li && !cifrando) mostrar(li.dataset.clave);
+      const boton = e.target.closest("button");
+      if (boton && !cifrando) mostrar(boton.parentElement.dataset.clave);
     });
-    lista.addEventListener("keydown", (e) => {
-      if ((e.key === "Enter" || e.key === " ") && e.target.matches("li[data-tipo='archivo']")) {
-        e.preventDefault();
-        if (!cifrando) mostrar(e.target.dataset.clave);
-      }
-    });
-    // Se prepara al acercarse, para que «Cifrar» sea instantáneo.
+    // Prepara los ejemplos antes de que se pulse Cifrar.
     prepararCifrado().then((c) => (cifrado = c));
   }
 
@@ -411,6 +339,7 @@
   const versiones = window.KD_VERSIONES || [];
   const linea = $("#linea");
   const detalle = $("#detalle");
+  const versionPublicada = $("#descargar").dataset.versionPublicada;
   const HITOS = new Set(["V0.1", "V0.6", "V1.0", "V2.0", "V3.0", "V4.0"]);
 
   function elegirVersion(i, enfocar, desplazar = true) {
@@ -422,12 +351,10 @@
     });
     const boton = $$(".hito", linea)[i];
     if (enfocar) boton.focus();
-    if (desplazar) boton.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    if (desplazar) boton.scrollIntoView({ block: "nearest", inline: "center", behavior: movimientoReducido.matches ? "instant" : "smooth" });
+    detalle.setAttribute("aria-labelledby", boton.id);
 
     detalle.textContent = "";
-    detalle.classList.remove("cambia");
-    void detalle.offsetWidth;
-    detalle.classList.add("cambia");
     const cabeza = document.createElement("div");
     cabeza.className = "detalle-cabeza";
     const h = document.createElement("h3");
@@ -440,7 +367,7 @@
       s.textContent = c;
       cabeza.append(s);
     }
-    if (i === versiones.length - 1) {
+    if (x.v === versionPublicada) {
       const s = document.createElement("span");
       s.className = "chip actual";
       s.textContent = "La que descargas";
@@ -466,23 +393,26 @@
     antes.className = "boton boton-fantasma boton-sm";
     antes.textContent = "← " + (versiones[i - 1] ? versiones[i - 1].v : "");
     antes.disabled = i === 0;
-    antes.style.visibility = i === 0 ? "hidden" : "visible";
-    antes.addEventListener("click", () => elegirVersion(i - 1));
+    antes.hidden = i === 0;
+    antes.addEventListener("click", () => elegirVersion(i - 1, true));
     const despues = document.createElement("button");
     despues.type = "button";
     despues.className = "boton boton-fantasma boton-sm";
     despues.textContent = (versiones[i + 1] ? versiones[i + 1].v : "") + " →";
-    despues.style.visibility = i === versiones.length - 1 ? "hidden" : "visible";
-    despues.addEventListener("click", () => elegirVersion(i + 1));
+    despues.hidden = i === versiones.length - 1;
+    despues.addEventListener("click", () => elegirVersion(i + 1, true));
     nav.append(antes, despues);
     detalle.append(nav);
   }
 
   if (linea && versiones.length) {
+    linea.hidden = false;
+    detalle.hidden = false;
     versiones.forEach((x, i) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "hito" + (HITOS.has(x.v) ? " grande" : "");
+      b.id = "version-" + i;
       b.setAttribute("role", "tab");
       b.setAttribute("aria-controls", "detalle");
       b.textContent = x.v;
