@@ -275,3 +275,31 @@ test("Kiopia Desk portable: avisa el progreso real en bytes (no se queda en 0 mi
   );
   assert.equal(avisos[avisos.length - 1][0], size, "el último aviso llega al tamaño completo");
 });
+
+test("Kiopia Desk portable: conserva la anterior si el origen se acorta durante la copia", async (t) => {
+  const { dir, dest } = disco(t);
+  const src = path.join(dir, "KiopiaDesk-Portable.exe");
+  fs.writeFileSync(src, "portable anterior");
+  await almacen.ensurePortableApp(dest, src);
+  const target = path.join(dest, "KiopiaDesk_Backup", almacen.PORTABLE_NAME);
+  fs.writeFileSync(src, Buffer.alloc(9 * 1024 * 1024));
+  await assert.rejects(
+    almacen.ensurePortableApp(dest, src, (done) => fs.truncateSync(src, done)),
+    /terminó antes de lo esperado/
+  );
+  assert.equal(fs.readFileSync(target, "utf8"), "portable anterior");
+  assert.equal(fs.existsSync(target + ".kiopia-tmp"), false);
+});
+
+test("Kiopia Desk portable: exige espacio para la copia temporal completa", async (t) => {
+  const { dir, dest } = disco(t);
+  const src = path.join(dir, "KiopiaDesk-Portable.exe");
+  fs.writeFileSync(src, "portable anterior");
+  await almacen.ensurePortableApp(dest, src);
+  const target = path.join(dest, "KiopiaDesk_Backup", almacen.PORTABLE_NAME);
+  fs.writeFileSync(src, "portable nueva y más grande");
+  const size = fs.statSync(src).size;
+  t.mock.method(fs.promises, "statfs", async () => ({ bavail: 64 * 1024 * 1024 + size - 1, bsize: 1 }));
+  assert.deepEqual(await almacen.ensurePortableApp(dest, src), { copied: false, reason: "sin-espacio", size });
+  assert.equal(fs.readFileSync(target, "utf8"), "portable anterior");
+});

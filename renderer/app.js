@@ -2504,6 +2504,7 @@ async function backupAll() {
     return;
   }
 
+  const destination = state.destination;
   setBusy(true);
 
   // Si quedó un backup interrumpido sin limpiar (el usuario eligió "Ahora no"),
@@ -2544,7 +2545,7 @@ async function backupAll() {
     : 0;
   let concurrency = 3;
   try {
-    const plan = await window.kopiaAPI.planConcurrency(state.destination.root, overallAvgSize);
+    const plan = await window.kopiaAPI.planConcurrency(destination.root, overallAvgSize);
     concurrency = plan.concurrency;
   } catch {
     // se usa el valor por defecto
@@ -2555,7 +2556,7 @@ async function backupAll() {
   let destinationGone = false;
 
   try {
-    const maxFileSize = state.destination.maxFileSize || 0;
+    const maxFileSize = destination.maxFileSize || 0;
     for (const comparison of state.comparisons) {
       // Detenido: las carpetas que faltan se quedan para el próximo backup.
       if (stopRequested() || destinationGone) {
@@ -2590,7 +2591,7 @@ async function backupAll() {
         destRelativeOf.set(item.path, destRelative);
         tasks.push({
           srcPath: item.fullPath,
-          destRoot: state.destination.root,
+          destRoot: destination.root,
           relativeDest: destRelative,
           size: item.size,
         });
@@ -2608,8 +2609,8 @@ async function backupAll() {
             "/" +
             item.path;
           versionTasks.push({
-            srcPath: joinDestPath(state.destination.root, destRelative),
-            destRoot: state.destination.root,
+            srcPath: joinDestPath(destination.root, destRelative),
+            destRoot: destination.root,
             relativeDest: versionRelative,
             size: item.previous.size || 0,
           });
@@ -2623,7 +2624,7 @@ async function backupAll() {
       if (tasks.length) {
         if (versionTasks.length) {
           const versionResult = await window.kopiaAPI.backupCopyVersions(versionTasks, {
-            destVolumeId: state.destination.volumeId,
+            destVolumeId: destination.volumeId,
             opId: op.id,
           });
           // Las versiones también cuentan en el tiempo (ver plannedCopyBytes).
@@ -2647,7 +2648,7 @@ async function backupAll() {
           : await window.kopiaAPI.backupCopyFiles(tasks, {
               dedup,
               concurrency,
-              destVolumeId: state.destination.volumeId,
+              destVolumeId: destination.volumeId,
               opId: op.id,
             });
         advanceTiming();
@@ -2703,9 +2704,9 @@ async function backupAll() {
         comparison.missingFiles.forEach((item) => delete nextManifest[item.path]);
       }
 
-      await window.kopiaAPI.saveManifest(state.destination.root, comparison.sourceName, nextManifest);
+      await window.kopiaAPI.saveManifest(destination.root, comparison.sourceName, nextManifest, destination.volumeId);
       await window.kopiaAPI
-        .rememberSourcePath(state.destination.root, comparison.sourceName, comparison.sourcePath)
+        .rememberSourcePath(destination.root, comparison.sourceName, comparison.sourcePath)
         .catch(() => {});
 
       const report = {
@@ -2723,7 +2724,7 @@ async function backupAll() {
           ? comparison.missingFiles.map((f) => f.path)
           : [],
       };
-      await window.kopiaAPI.logSave(state.destination.root, comparison.sourceName, report);
+      await window.kopiaAPI.logSave(destination.root, comparison.sourceName, report);
       const notDone = selected.length - registered;
       log(
         comparison.sourceName + ": " + registered + " archivos copiados y verificados." +
@@ -2879,7 +2880,7 @@ async function compareSelected() {
 function renderLostFilesCard(sourceName, lostFiles) {
   // Se fija el disco al momento de crear la tarjeta: si el usuario cambia el
   // destino después de comparar, el botón no debe escribir en el disco nuevo.
-  const destRoot = state.destination.root;
+  const { root: destRoot, volumeId: destVolumeId } = state.destination;
   const card = document.createElement("div");
   card.className = "restore-card";
 
@@ -2951,7 +2952,7 @@ function renderLostFilesCard(sourceName, lostFiles) {
     try {
       const { manifest } = await window.kopiaAPI.loadManifest(destRoot, sourceName);
       lostFiles.forEach((file) => delete manifest[file.path]);
-      await window.kopiaAPI.saveManifest(destRoot, sourceName, manifest);
+      await window.kopiaAPI.saveManifest(destRoot, sourceName, manifest, destVolumeId);
       repairBtn.textContent = "Listos para recopiar";
       log(
         sourceName + ": " + lostFiles.length +

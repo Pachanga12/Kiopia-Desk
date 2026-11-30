@@ -285,12 +285,15 @@ test("restoreFileVerified: si el archivo del backup no coincide con el hash del 
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.writeFileSync(backupFile, "contenido CORRUPTO (bit rot)");
 
+  fs.writeFileSync(dest, "archivo existente");
+
   const hashOriginalBueno = "hash-que-quedo-en-el-manifiesto-cuando-se-respaldo";
   await assert.rejects(
     restoreFileVerified(backupFile, dest, hashOriginalBueno),
     (err) => err.code === "BACKUP_CORRUPTED" && /no coincide/.test(err.message)
   );
-  assert.ok(!fs.existsSync(dest), "no debe quedar un archivo corrupto en el destino de restauración");
+  assert.equal(fs.readFileSync(dest, "utf8"), "archivo existente");
+  assert.ok(!fs.existsSync(dest + ".kiopia-tmp"));
 });
 
 test("restoreFileVerified: si el hash coincide, restaura normalmente", async (t) => {

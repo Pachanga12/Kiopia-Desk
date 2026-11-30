@@ -24,7 +24,8 @@ contextBridge.exposeInMainWorld("kopiaAPI", {
   quickHashFile: (filePath, size) => ipcRenderer.invoke("fs:quick-hash", filePath, size),
 
   loadManifest: (destRoot, sourceName) => ipcRenderer.invoke("manifest:load", destRoot, sourceName),
-  saveManifest: (destRoot, sourceName, manifest) => ipcRenderer.invoke("manifest:save", destRoot, sourceName, manifest),
+  saveManifest: (destRoot, sourceName, manifest, destVolumeId) =>
+    ipcRenderer.invoke("manifest:save", destRoot, sourceName, manifest, destVolumeId),
 
   rememberSourcePath: (destRoot, sourceName, sourcePath) =>
     ipcRenderer.invoke("sources:remember", destRoot, sourceName, sourcePath),

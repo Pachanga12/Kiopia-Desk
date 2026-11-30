@@ -812,12 +812,13 @@ ipcMain.handle("manifest:load", async (_event, destRoot, sourceName) => {
   return loadManifestWithFallback(key, sourceName, await destCryptoKey(key));
 });
 
-ipcMain.handle("manifest:save", async (_event, destRoot, sourceName, manifest) => {
+ipcMain.handle("manifest:save", async (_event, destRoot, sourceName, manifest, destVolumeId) => {
   const key = await assertDestRoot(destRoot);
   if (typeof manifest !== "object" || manifest === null || Array.isArray(manifest)) {
     throw new Error("Manifiesto con formato inválido.");
   }
   const masterKey = await destCryptoKey(key);
+  await assertDestVolumeUnchanged(key, destVolumeId);
   if (masterKey) {
     almacen.saveManifest(key, masterKey, sourceName, manifest);
     await hideFolder(metadataDir(key));
