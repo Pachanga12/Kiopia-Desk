@@ -251,4 +251,17 @@ window.KD_VERSIONES = [
       "El instalador y la portable tienen sumas SHA-256 publicadas."
     ]
   }
+,
+  {
+    "v": "V4.0.5",
+    "nombre": "Integridad del respaldo",
+    "fecha": "07-12-2026",
+    "tipo": "App de escritorio · Electron 43",
+    "resumen": "Protege el respaldo anterior cuando falla el versionado y mantiene restaurables los archivos eliminados del origen.",
+    "puntos": [
+      "Los archivos nuevos pueden copiarse aunque se pospongan reemplazos por un fallo de versionado.",
+      "Los archivos eliminados del origen siguen disponibles en Restaurar después de registrar la eliminación.",
+      "Kiopia avisa si la copia quedó incompleta y espera a que termine la actualización de discos antes de escanear."
+    ]
+  }
 ];

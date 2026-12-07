@@ -3,12 +3,12 @@
 [![CI](https://github.com/Pachanga12/Kiopia-Desk/actions/workflows/ci.yml/badge.svg)](https://github.com/Pachanga12/Kiopia-Desk/actions/workflows/ci.yml)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)
 ![Electron](https://img.shields.io/badge/Electron-43-47848F?logo=electron&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-173-brightgreen?logo=nodedotjs&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-176-brightgreen?logo=nodedotjs&logoColor=white)
 [![Licencia](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 
 Aplicación de escritorio para copias de seguridad incrementales en Windows. Permite respaldar carpetas como Imágenes, Documentos o Descargas a discos externos o USB y, si quieres, guardarlas **cifradas con una contraseña**: el contenido y también los nombres de archivos y carpetas. Las copias cifradas se abren en cualquier Windows 10/11 (también Home) con Kiopia Desk o, sin ella, con el programa que queda en el propio disco.
 
-> **Estado: versión 4.0.4.** Este README documenta lo que la app hace hoy, los problemas detectados en revisión de código (y cuáles ya están corregidos), y el trabajo pendiente. Antes de confiarle datos que no puedas perder, lee las secciones [Problemas conocidos](#problemas-conocidos) y [Limitaciones](#limitaciones).
+> **Estado: versión 4.0.5.** Este README documenta lo que la app hace hoy, los problemas detectados en revisión de código (y cuáles ya están corregidos), y el trabajo pendiente. Antes de confiarle datos que no puedas perder, lee las secciones [Problemas conocidos](#problemas-conocidos) y [Limitaciones](#limitaciones).
 
 Kiopia Desk es un proyecto independiente. No tiene relación con [Kopia](https://kopia.io) (la herramienta de backup en Go). Hasta la v3.0.1 se llamaba *Kopia Desk*; en la v4.0 cambió de nombre para no confundirse con ella.
 
@@ -16,7 +16,7 @@ Kiopia Desk es un proyecto independiente. No tiene relación con [Kopia](https:/
 
 ## Descargar
 
-La [publicación V4.0.4](https://github.com/Pachanga12/Kiopia-Desk/releases/tag/v4.0.4) incluye el [instalador para Windows](https://github.com/Pachanga12/Kiopia-Desk/releases/download/v4.0.4/Kiopia.Desk.v4.Setup.4.0.4.exe), la [versión portable](https://github.com/Pachanga12/Kiopia-Desk/releases/download/v4.0.4/KiopiaDesk-Portable.exe) y sus [sumas SHA-256](https://github.com/Pachanga12/Kiopia-Desk/releases/download/v4.0.4/SHA256SUMS.txt).
+La [publicación V4.0.5](https://github.com/Pachanga12/Kiopia-Desk/releases/tag/v4.0.5) incluye el [instalador para Windows](https://github.com/Pachanga12/Kiopia-Desk/releases/download/v4.0.5/Kiopia.Desk.v4.Setup.4.0.5.exe), la [versión portable](https://github.com/Pachanga12/Kiopia-Desk/releases/download/v4.0.5/KiopiaDesk-Portable.exe) y sus [sumas SHA-256](https://github.com/Pachanga12/Kiopia-Desk/releases/download/v4.0.5/SHA256SUMS.txt).
 
 - El instalador **no está firmado**: Windows SmartScreen puede mostrar "Windows protegió su PC". Pulsa **Más información → Ejecutar de todas formas**.
 - **Instalar** es un asistente en español: bienvenida, licencia (hay que marcar **"Acepto los términos de la licencia"** para seguir; se muestra la traducción al español y el original en inglés) y final con **"Abrir Kiopia Desk ahora"** y **"Crear acceso directo en el escritorio"** (marcadas). Se instala solo para tu usuario, sin pedir permiso de administrador.

@@ -26,6 +26,7 @@ Kiopia Desk comenzó como una herramienta web para copiar carpetas y evolucionó
 | V4.0.2 | 1 oct 2026 | Coloca la tarjeta del tutorial antes de mostrarla para evitar el parpadeo. | [V4.0.2](https://github.com/Pachanga12/Kiopia-Desk/releases/tag/v4.0.2) |
 | V4.0.3 | 1 oct 2026 | Muestra el avance al copiar la portable a la USB y avisa una vez si se desconecta durante la operación. También añade Misión y visión a la web. | [V4.0.3](https://github.com/Pachanga12/Kiopia-Desk/releases/tag/v4.0.3) |
 | V4.0.4 | 30 nov 2026 | Guía la recuperación después de una interrupción y permite omitir, conservar ambos o reemplazar al restaurar. | [V4.0.4](https://github.com/Pachanga12/Kiopia-Desk/releases/tag/v4.0.4) |
+| V4.0.5 | 7 dic 2026 | Protege el respaldo existente si falla el versionado, conserva los archivos eliminados en Restaurar y avisa de copias incompletas. | [V4.0.5](https://github.com/Pachanga12/Kiopia-Desk/releases/tag/v4.0.5) |
 
 ## Qué cambia al copiar y recuperar
 
@@ -35,7 +36,7 @@ Kiopia Desk comenzó como una herramienta web para copiar carpetas y evolucionó
 | V0.6–V1.0 | Electron asume el acceso a archivos y discos. La beta separa el núcleo y lo cubre con pruebas automatizadas. | El formato temprano de escritorio usa `KopiaDesk_Backup` y `.kopia-data`. |
 | V2.0–V2.4 | V2.0 verifica con SHA-256 antes de reemplazar un archivo. V2.2 refuerza la recuperación tras interrupciones y verifica la restauración. | Los controles de BitLocker de esta etapa trabajan con el cifrado del volumen de Windows. |
 | V3.0–V3.0.1 | El motor conserva la verificación e incorpora copias cifradas y deduplicación. | Cifrado de contenido y nombres gestionado por Kiopia. Se puede recuperar con contraseña o clave y con las herramientas del disco. El desbloqueo desde Comparar y Restaurar llega en V3.0.1. |
-| V4.0–V4.0.4 | Se conservan las capacidades de V3 y se pulen el tutorial, los controles del disco y la instalación de la portable en la USB. | La raíz pasa a `KiopiaDesk_Backup`. En el disco quedan `Abrir-KiopiaDesk.cmd`, `Recuperar-KiopiaDesk.ps1` y, tras el backup, la portable cuando se puede copiar. |
+| V4.0–V4.0.5 | Se conservan las capacidades de V3 y se pulen el tutorial, los controles del disco y la instalación de la portable en la USB. | La raíz pasa a `KiopiaDesk_Backup`. En el disco quedan `Abrir-KiopiaDesk.cmd`, `Recuperar-KiopiaDesk.ps1` y, tras el backup, la portable cuando se puede copiar. |
 
 Para recuperar una **USB de prueba de V3**, conserva el ejecutable y las herramientas de la versión que creó el respaldo. V4 cambia la raíz y los nombres de las herramientas. El procedimiento de migración de una USB de V3 a V4 sigue sin validarse. Para el formato actual, consulta la [arquitectura](arquitectura.md) y la [guía de cifrado](../README.md#cifrado-de-las-copias).
 
