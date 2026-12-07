@@ -1188,8 +1188,13 @@ ipcMain.handle("backup:copy-versions", async (event, tasks, options = {}) => {
   const writableTasks = [];
   let skipped = 0;
   for (const task of validTasks) {
-    if (fs.existsSync(task.srcPath)) writableTasks.push(task);
-    else skipped++;
+    try {
+      await fs.promises.stat(task.srcPath);
+      writableTasks.push(task);
+    } catch (error) {
+      if (error.code === "ENOENT") skipped++;
+      else errors.push({ file: String(task.relativeDest), error: error.message });
+    }
   }
 
   const journalPath = startJournal(

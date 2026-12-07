@@ -35,7 +35,7 @@ async function compareManifests(current, previous, deep, hashFile, onProgress, c
 
   // 1) Qué archivos hay que hashear (mismo tamaño y fecha distinta, o `deep`).
   const needsHash = (old, file) =>
-    old && old.hash && old.size === file.size && (old.lastModified !== file.lastModified || deep);
+    old && old.hash && old.size === file.size && (old.lastModified !== file.lastModified || old.removedFromSource || deep);
   const toHash = entries.filter(([filePath, file]) => needsHash(previous[filePath], file)).map(([, file]) => file);
 
   // 2) Calcularlos, varios a la vez. Un error cuenta como "cambiado".
@@ -70,7 +70,7 @@ async function compareManifests(current, previous, deep, hashFile, onProgress, c
     }
 
     let changed = old.size !== file.size;
-    const dateChanged = old.lastModified !== file.lastModified;
+    const dateChanged = old.lastModified !== file.lastModified || old.removedFromSource;
     if (!changed && (dateChanged || (deep && old.hash))) {
       if (!old.hash) {
         changed = true;
@@ -92,12 +92,27 @@ async function compareManifests(current, previous, deep, hashFile, onProgress, c
   }
 
   for (const [filePath, file] of Object.entries(previous)) {
-    if (!current[filePath]) missingFiles.push(file);
+    if (!Object.hasOwn(current, filePath) && !file.removedFromSource) missingFiles.push({ ...file, path: filePath });
   }
 
   return { newFiles, changedFiles, missingFiles, touchedFiles };
 }
 
+function backupTasksAfterVersioning(tasks, versionedDestinations, versionErrors) {
+  return versionErrors.length ? tasks.filter((task) => !versionedDestinations.has(task.relativeDest)) : tasks;
+}
+
+function markBackupSourceRemoved(manifest, missingFiles) {
+  for (const { path } of missingFiles) {
+    if (Object.hasOwn(manifest, path)) manifest[path] = { ...manifest[path], removedFromSource: true };
+  }
+}
+
+function backupRunTitle(stopped, incomplete) {
+  if (stopped) return "Copia detenida";
+  return incomplete ? "Copia incompleta" : "Copia terminada";
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { compareManifests };
+  module.exports = { compareManifests, backupTasksAfterVersioning, markBackupSourceRemoved, backupRunTitle };
 }

@@ -5,6 +5,9 @@ const MAX_RENDERED_FILES = 50;
 const SPACE_SAFETY_MARGIN = 1.05; // exige 5% extra de espacio libre sobre lo calculado
 const THEME_STORAGE_KEY = "kopiaDeskTheme";
 
+let drivesLoading = 0;
+let drivesRefreshRunning = false;
+
 const state = {
   sources: [],
   destination: null,
@@ -389,7 +392,6 @@ function setBusy(busy) {
   state.busy = busy;
   // El proceso principal lo usa al cerrar: con una copia en curso avisa y la detiene bien.
   window.kopiaAPI.setBusy(busy).catch(() => {});
-  els.scanBtn.disabled = busy;
   els.addSourceBtn.disabled = busy;
   // Bloquear los controles que mutan el estado del que dependen las operaciones
   // en curso: cambiar de disco o refrescar discos pone state.destination en null
@@ -616,6 +618,7 @@ function requireOpenBackup() {
 }
 
 function updateCounts() {
+  els.scanBtn.disabled = state.busy || drivesLoading > 0 || drivesRefreshRunning;
   els.sourceCount.textContent = state.sources.length;
   els.changeCount.textContent = totalChanges();
   els.copiedCount.textContent = state.copied;
@@ -624,7 +627,7 @@ function updateCounts() {
   const suspiciousOk = updateSuspiciousStatus();
   updateFsWarning();
   els.backupBtn.disabled =
-    state.busy ||
+    els.scanBtn.disabled ||
     !state.destination ||
     totalChanges() === 0 ||
     !spaceOk ||
@@ -1363,7 +1366,6 @@ async function loadQuickFolders() {
 // ("Buscando discos...") y no hay destino: un aviso de Windows que llegue en ese
 // momento se deja pendiente y se atiende al terminar, cuando quien la pidió ya
 // volvió a elegir el disco.
-let drivesLoading = 0;
 
 // Mientras se relee la lista de discos (p. ej. justo después de un backup) no hay
 // destino durante un momento: los botones del disco esperan a que termine en
@@ -1381,6 +1383,7 @@ async function loadDrives() {
     await loadDrivesNow();
   } finally {
     drivesLoading--;
+    updateCounts();
     if (drivesLoading === 0) flushPendingDriveRefresh();
   }
 }
@@ -2205,6 +2208,7 @@ const SKIP_REASONS = {
 };
 
 async function scanAll() {
+  if (drivesLoading || drivesRefreshRunning) return;
   if (state.busy || !state.sources.length) {
     if (!state.sources.length) log("Añade al menos una carpeta antes de escanear.");
     return;
@@ -2497,6 +2501,7 @@ function computePlannedBytes() {
 }
 
 async function backupAll() {
+  if (drivesLoading || drivesRefreshRunning) return;
   if (state.busy || !state.destination) {
     if (!state.destination) log("Elige un destino antes de copiar.");
     return;
@@ -2563,6 +2568,7 @@ async function backupAll() {
   const op = startStoppable();
   let stopped = false;
   let destinationGone = false;
+  let incomplete = 0;
 
   try {
     const maxFileSize = destination.maxFileSize || 0;
@@ -2590,10 +2596,11 @@ async function backupAll() {
       // que seguir para actualizar el manifiesto (si no, esos archivos seguirían
       // marcándose como faltantes en cada escaneo aunque el usuario ya lo aceptó).
       // Igual con los "tocados" (fecha nueva, mismo contenido).
-      if (!selected.length && !removingMissing && !touched.length) continue;
+      if (!selected.length && !removingMissing && !touched.length && !tooLarge.length) continue;
 
       const tasks = [];
       const versionTasks = [];
+      const versionedDestinations = new Set();
       const destRelativeOf = new Map();
       for (const item of selected) {
         const destRelative = BACKUP_ROOT + "/" + safeName(comparison.sourceName) + "/" + item.path;
@@ -2609,6 +2616,7 @@ async function backupAll() {
         // versión anterior) antes de que la copia nueva lo sobrescriba. Por eso
         // el origen es la ruta dentro del backup, no el archivo del PC.
         if (els.versioningToggle.checked && item.previous) {
+          versionedDestinations.add(destRelative);
           const versionRelative =
             BACKUP_ROOT +
             "/.kiopia-data/versions/" +
@@ -2628,9 +2636,10 @@ async function backupAll() {
 
       // relativeDest -> SHA-256 de lo que se copió y verificó.
       const doneHashes = new Map();
-      let copyErrors = [];
+      const copyErrors = [];
 
       if (tasks.length) {
+        let allowedTasks = tasks;
         if (versionTasks.length) {
           const versionResult = await window.kopiaAPI.backupCopyVersions(versionTasks, {
             destVolumeId: destination.volumeId,
@@ -2646,20 +2655,27 @@ async function backupAll() {
           }
           if (versionResult.errors.length) {
             versionResult.errors.forEach((e) => log("Error al guardar versión: " + e.file + " — " + e.error));
+            allowedTasks = backupTasksAfterVersioning(tasks, versionedDestinations, versionResult.errors);
+            copyErrors.push(...versionResult.errors);
+            if (!versionResult.destinationGone) {
+              log(comparison.sourceName + ": se conservaron los respaldos anteriores. Vuelve a escanear para reintentar los cambios.");
+            }
           }
+          if (versionResult.stopped) stopped = true;
           if (versionResult.destinationGone) destinationGone = true;
         }
 
         // Si se detuvo mientras se guardaban las versiones (incluido el disco
         // desconectado a mitad de esa parte), no se empieza a copiar.
-        const result = stopRequested() || destinationGone
-          ? { copied: 0, deduped: 0, done: [], errors: [], stopped: true }
-          : await window.kopiaAPI.backupCopyFiles(tasks, {
+        const canCopy = !stopRequested() && !stopped && !destinationGone && allowedTasks.length > 0;
+        const result = canCopy
+          ? await window.kopiaAPI.backupCopyFiles(allowedTasks, {
               dedup,
               concurrency,
               destVolumeId: destination.volumeId,
               opId: op.id,
-            });
+            })
+          : { copied: 0, done: [], errors: [], stopped: stopRequested() || stopped || destinationGone };
         advanceTiming();
         if (result.stopped) stopped = true;
         if (result.destinationGone) destinationGone = true;
@@ -2670,7 +2686,7 @@ async function backupAll() {
         totalCopied += result.copied;
         totalDeduped += result.deduped || 0;
         (result.done || []).forEach((d) => doneHashes.set(d.relativeDest, d.hash));
-        copyErrors = result.errors;
+        copyErrors.push(...result.errors);
 
         if (result.errors.length) {
           result.errors.forEach((e) => log("Error: " + e.file + " — " + e.error));
@@ -2706,11 +2722,13 @@ async function backupAll() {
       });
       touched.forEach((item) => {
         if (nextManifest[item.path] && nextManifest[item.path].hash === item.hash) {
-          nextManifest[item.path] = { ...nextManifest[item.path], lastModified: item.lastModified };
+          const entry = { ...nextManifest[item.path], lastModified: item.lastModified };
+          delete entry.removedFromSource;
+          nextManifest[item.path] = entry;
         }
       });
       if (comparison.decisions.missing) {
-        comparison.missingFiles.forEach((item) => delete nextManifest[item.path]);
+        markBackupSourceRemoved(nextManifest, comparison.missingFiles);
       }
 
       await window.kopiaAPI.saveManifest(destination.root, comparison.sourceName, nextManifest, destination.volumeId);
@@ -2735,6 +2753,7 @@ async function backupAll() {
       };
       await window.kopiaAPI.logSave(destination.root, comparison.sourceName, report);
       const notDone = selected.length - registered;
+      incomplete += notDone + tooLarge.length;
       log(
         comparison.sourceName + ": " + registered + " archivos copiados y verificados." +
           (notDone > 0
@@ -2747,7 +2766,9 @@ async function backupAll() {
     state.copied = totalCopied;
     state.deduped = totalDeduped;
     updateCounts();
-    let summary = (stopped ? "Copia detenida: " : "Copia finalizada: ") + totalCopied + " archivos.";
+    const title = backupRunTitle(stopped, incomplete);
+    let summary = title + ": " + totalCopied + " archivos copiados y verificados.";
+    if (incomplete) summary += " Sin copiar: " + incomplete + ". Revisa el registro.";
     if (totalDeduped > 0) summary += " (" + totalDeduped + " deduplicados sin copiar bytes nuevos)";
     const measure = endTiming();
     if (measure && measure.bytes > 0) summary += " Tardó " + formatClock(measure.seconds) + ".";
@@ -2755,13 +2776,14 @@ async function backupAll() {
     if (destinationGone) summary += " Reconecta el mismo disco y vuelve a escanear.";
     else if (stopped) summary += " Vuelve a escanear para identificar lo que falta copiar.";
     log(summary);
-    completed = !stopped;
+    completed = !stopped && !incomplete;
     if (completed) await copyPortableToDisk();
     loadLastBackup();
     // Si la app está en segundo plano, aviso de Windows.
-    window.kopiaAPI.notify(stopped ? "Copia detenida" : "Copia terminada", summary).catch(() => {});
+    window.kopiaAPI.notify(title, summary).catch(() => {});
   } catch (error) {
     log("Error en backup: " + error.message);
+    window.kopiaAPI.notify("Copia incompleta", error.message).catch(() => {});
   } finally {
     endStoppable();
     setBusy(false);
@@ -3549,7 +3571,6 @@ els.destinationSelect.addEventListener("change", () => {
 // conectó o se quitó. La usan el botón ↻ y el aviso de Windows al conectar o
 // quitar una USB. Durante una copia, al cifrar o abrir las copias o al expulsar
 // no se toca la lista: se deja pendiente y se actualiza al terminar.
-let drivesRefreshRunning = false;
 
 function driveOptions() {
   return new Map([...els.destinationSelect.options].filter((o) => o.value).map((o) => [o.value, o.textContent]));
@@ -3607,6 +3628,7 @@ async function refreshDrivesKeepingSelection() {
   } finally {
     els.refreshDrivesBtn.classList.remove("spinning");
     drivesRefreshRunning = false;
+    updateCounts();
   }
   // Si llegó otro aviso mientras se actualizaba, se repite una vez.
   if (state.drivesChangedPending && !state.busy && !state.encryptionJob && !state.ejecting) {

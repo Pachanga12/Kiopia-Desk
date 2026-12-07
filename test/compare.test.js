@@ -9,7 +9,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { compareManifests } = require("../renderer/compare.js");
+const { compareManifests, backupTasksAfterVersioning, markBackupSourceRemoved, backupRunTitle } = require("../renderer/compare.js");
 
 function file(path, size, lastModified, extra = {}) {
   return { path, name: path, fullPath: "C:/src/" + path, size, lastModified, hash: null, ...extra };
@@ -196,4 +196,36 @@ test("compareManifests con 4 a la vez da exactamente el mismo resultado y orden 
   assert.ok(nombres(r1).cambiados.includes("f3.txt"), "contenido distinto");
   assert.deepEqual(nombres(r1).nuevos, ["nuevo.txt"]);
   assert.deepEqual(nombres(r1).faltan, ["borrado.txt"]);
+});
+
+test("un error de versionado bloquea reemplazos y permite copiar archivos nuevos", () => {
+  const changed = { relativeDest: "Docs/guardado.txt" };
+  const added = { relativeDest: "Docs/nuevo.txt" };
+  const tasks = [changed, added];
+  const versioned = new Set([changed.relativeDest]);
+  assert.deepEqual(backupTasksAfterVersioning(tasks, versioned, [{ error: "Disco lleno" }]), [added]);
+  assert.deepEqual(backupTasksAfterVersioning(tasks, versioned, []), tasks);
+});
+
+test("un eliminado aceptado conserva su entrada restaurable y deja de aparecer como pendiente", async () => {
+  const file = { path: "a.txt", size: 1, lastModified: 10, hash: "original" };
+  const current = {};
+  const previous = { "a.txt": file };
+  const first = await compareManifests(current, previous, false, async () => "original");
+  markBackupSourceRemoved(previous, first.missingFiles);
+  assert.deepEqual(previous["a.txt"], { ...file, removedFromSource: true });
+  assert.equal(file.removedFromSource, undefined);
+  const second = await compareManifests(current, previous, false, async () => "original");
+  assert.deepEqual(second.missingFiles, []);
+
+  const same = await compareManifests({ "a.txt": { ...file } }, previous, false, async () => "original");
+  assert.equal(same.touchedFiles.length, 1);
+  const different = await compareManifests({ "a.txt": { ...file } }, previous, false, async () => "distinto");
+  assert.equal(different.changedFiles.length, 1);
+});
+
+test("el aviso diferencia un respaldo incompleto de uno terminado o detenido", () => {
+  assert.equal(backupRunTitle(false, 0), "Copia terminada");
+  assert.equal(backupRunTitle(false, 1), "Copia incompleta");
+  assert.equal(backupRunTitle(true, 1), "Copia detenida");
 });
